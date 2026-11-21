@@ -1,6 +1,7 @@
 using Aliquot.Etl.Bandcamp;
 using Aliquot.Etl.Db;
 using Aliquot.Etl.Http;
+using Aliquot.Etl.MusicBrainz;
 
 var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
 var dbPath = Path.Combine(repoRoot, "etl", "aliquot.sqlite");
@@ -33,6 +34,22 @@ using var client = new CachedHttpClient(
     userAgent: "Aliquot-ETL/0.1 (+hotfussbook@gmail.com)",
     cacheDirectory: httpCacheDir,
     rateLimitInterval: TimeSpan.FromSeconds(1));
+
+// `dotnet run -- mb-match [limit] [stride]` — MusicBrainz candidate matching for covering artists
+// (§5 Sprint 3). Defaults to a 50-artist spread sample (every 25th artist) so hit rates can be
+// judged before committing ~20 minutes of rate-limited requests to the full 1,249.
+if (args.Length > 0 && args[0] == "mb-match")
+{
+    var limit = args.Length > 1 ? int.Parse(args[1]) : 50;
+    var stride = args.Length > 2 ? int.Parse(args[2]) : 25;
+    Console.WriteLine($"MusicBrainz match run: up to {limit} not-yet-searched covering artists (stride {stride}) ...");
+    var summary = await MusicBrainzArtistMatcher.RunAsync(db, client, limit, stride);
+    foreach (var line in summary.Lines) Console.WriteLine(line);
+    Console.WriteLine(
+        $"Done: {summary.Searched} searched, {summary.WithAnyResult} with any result, " +
+        $"{summary.ExactNameHits} exact-name strong matches, {summary.ExactHitsWithMembers} of those list members on MusicBrainz.");
+    return;
+}
 
 const string testUrl = "https://musicbrainz.org/ws/2/artist/?query=artist:Radiohead&fmt=json";
 Console.WriteLine($"Fetching {testUrl}");

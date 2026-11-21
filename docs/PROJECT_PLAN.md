@@ -490,7 +490,7 @@ Two parallel tracks. The **Space Track** builds against synthetic data from Spri
 
 ### Sprint 3 — Covering bands & members · Sep 21 – Oct 4
 
-- [ ] Resolve covering-band roster: `MEMBER_OF` edges. Expect this to be largely manual — tribute-scene bands are under-documented in MusicBrainz.
+- [~] Resolve covering-band roster: `MEMBER_OF` edges. Expect this to be largely manual — tribute-scene bands are under-documented in MusicBrainz. **Confirmed, with numbers:** Bandcamp's harvested data has no roster fields at all (0/146 albums), and a 50-artist MusicBrainz sample found any result for 11, an exact-name match for 9 (mostly the wrong artist), and listed members for 1 — ~2% yield, so the full 1,249-artist run wasn't done. `etl/MusicBrainz/MusicBrainzArtistMatcher.cs` (candidates-only, never auto-sets `musicbrainz_id`) is built and ready for Sprint 4's original-artist matching. **Roster itself is gated on a source decision:** claim flow, the forum (out of scope until Zach's blessing widens), or hand entry. Also needs a person/band/collaboration-string classification pass first. See `docs/DECISIONS.md` (2026-11-21).
 - [ ] **Harvest forum handles** from the existing site/forum alongside names. This is source data you may only get one clean pass at — collect it now even where you don't yet know which person it belongs to.
 - [ ] Person deduplication pass, **handle-first** (§2.1b, Risk R3). Build a review UI or just a SQLite query + spreadsheet workflow.
 - [ ] Derive `SHARES_MEMBER` (*sympathetic*) edges.

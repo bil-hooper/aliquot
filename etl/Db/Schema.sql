@@ -227,6 +227,32 @@ CREATE TABLE IF NOT EXISTS bandcamp_track_raw (
 );
 CREATE INDEX IF NOT EXISTS idx_bandcamp_track_raw_album ON bandcamp_track_raw(album_id);
 
+-- ── MusicBrainz artist matching (§4, §5 Sprint 3, Risk R3) ─────────────────
+-- Candidates only. Nothing here ever writes artist.musicbrainz_id on its own:
+-- a covering band named after a famous act would false-match, and a false merge
+-- silently poisons the graph (R3). A reviewed pass promotes a candidate.
+
+CREATE TABLE IF NOT EXISTS musicbrainz_artist_search (
+    artist_id       TEXT PRIMARY KEY REFERENCES artist(id) ON DELETE CASCADE,
+    result_count    INTEGER NOT NULL,
+    searched_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS musicbrainz_artist_candidate (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    artist_id           TEXT NOT NULL REFERENCES artist(id) ON DELETE CASCADE,
+    mbid                TEXT NOT NULL,
+    mb_name             TEXT NOT NULL,
+    mb_type             TEXT,
+    disambiguation      TEXT,
+    country             TEXT,
+    score               INTEGER NOT NULL,
+    name_match          TEXT NOT NULL CHECK (name_match IN ('exact', 'other')),
+    member_rel_count    INTEGER,  -- "member of band" relations MusicBrainz lists; only fetched for strong exact matches
+    UNIQUE (artist_id, mbid)
+);
+CREATE INDEX IF NOT EXISTS idx_mb_candidate_artist ON musicbrainz_artist_candidate(artist_id);
+
 CREATE TABLE IF NOT EXISTS contributor_submissions (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     entity_type     TEXT NOT NULL,
