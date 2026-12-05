@@ -1,7 +1,8 @@
 import { Canvas } from '@react-three/fiber'
 import type { RootState } from '@react-three/fiber'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import './App.css'
+import { buildEdgeIndex } from './graph/edgeIndex'
 import type { GraphNode } from './graph/types'
 import { useSyntheticGraph } from './graph/useSyntheticGraph'
 import { Scene } from './scene/Scene'
@@ -30,6 +31,10 @@ export default function App() {
   const [focusedNode, setFocusedNode] = useState<GraphNode | null>(null)
   const [pickLatencyMs, setPickLatencyMs] = useState<number | null>(null)
 
+  const graph = state.status === 'ready' ? state.graph : null
+  const edgeIndex = useMemo(() => (graph ? buildEdgeIndex(graph.nodes, graph.edges) : null), [graph])
+  const focusedEdgeCount = focusedNode ? (edgeIndex?.incident.get(focusedNode.id)?.length ?? 0) : null
+
   const handleHoverChange = useCallback((node: GraphNode | null) => setHoveredNode(node), [])
   const handleFocusChange = useCallback((node: GraphNode | null) => setFocusedNode(node), [])
   const handlePickLatency = useCallback((ms: number) => setPickLatencyMs(ms), [])
@@ -49,9 +54,11 @@ export default function App() {
         }}
       >
         <color attach="background" args={['#05060a']} />
-        {state.status === 'ready' && (
+        {state.status === 'ready' && edgeIndex && (
           <Scene
             graph={state.graph}
+            edgeIndex={edgeIndex}
+            focusedId={focusedNode?.id ?? null}
             showEdges={showEdges}
             showOuterShell={showOuterShell}
             onFpsSample={setFps}
@@ -92,7 +99,10 @@ export default function App() {
               Hover: {hoveredNode ? `${hoveredNode.label} (${hoveredNode.shell})` : '—'}
             </p>
             <p data-testid="focus-readout">
-              Focus: {focusedNode ? `${focusedNode.label} (${focusedNode.shell})` : '—'}
+              Focus:{' '}
+              {focusedNode
+                ? `${focusedNode.label} (${focusedNode.shell}) — ${focusedEdgeCount} edge${focusedEdgeCount === 1 ? '' : 's'} lit`
+                : '—'}
             </p>
             <p data-testid="pick-latency-readout">
               Last pick: {pickLatencyMs === null ? '—' : `${pickLatencyMs.toFixed(2)} ms`}

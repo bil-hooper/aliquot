@@ -1,13 +1,17 @@
 import { OrbitControls } from '@react-three/drei'
 import { useMemo } from 'react'
+import type { EdgeIndex } from '../graph/edgeIndex'
 import type { GraphNode, SyntheticGraph } from '../graph/types'
 import { EdgeLines } from './EdgeLines'
+import { FocusHighlight } from './FocusHighlight'
 import { FpsMeter } from './FpsMeter'
 import { PickingController } from './PickingController'
 import { ShellInstances } from './ShellInstances'
 
 interface SceneProps {
   graph: SyntheticGraph
+  edgeIndex: EdgeIndex
+  focusedId: string | null
   showEdges: boolean
   showOuterShell: boolean
   onFpsSample: (fps: number) => void
@@ -23,6 +27,8 @@ const SHELL_ORDER = ['0', '1', '2', '2a', '2b', '3', '3a', '3b', '4']
 
 export function Scene({
   graph,
+  edgeIndex,
+  focusedId,
   showEdges,
   showOuterShell,
   onFpsSample,
@@ -50,7 +56,8 @@ export function Scene({
         onFocusChange={onFocusChange}
         onPickLatency={onPickLatency}
       />
-      <EdgeLines nodes={graph.nodes} edges={graph.edges} visible={showEdges} />
+      <EdgeLines nodes={graph.nodes} edgeIndex={edgeIndex} focusedId={focusedId} visible={showEdges} />
+      <FocusHighlight nodes={graph.nodes} edgeIndex={edgeIndex} focusedId={focusedId} showEdges={showEdges} />
       {SHELL_ORDER.map((shell) => {
         if (shell === '4' && !showOuterShell) return null
         return <ShellInstances key={shell} shell={shell} nodes={nodesByShell.get(shell) ?? []} />
